@@ -1,0 +1,188 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Greenhouse Gases: Science & Warfare</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0b0d13; color: #fff; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Two-Tier Economy Header layout */
+        header { padding: 12px; background: #121622; border-bottom: 2px solid #22293a; display: flex; justify-content: space-between; align-items: center; }
+        .currency-container { display: flex; gap: 15px; }
+        .currency-box { background: #1a2035; padding: 6px 12px; border-radius: 6px; border: 1px solid #2d3748; text-align: center; }
+        .coins { font-weight: bold; color: #ffd700; font-size: 1rem; }
+        .research { font-weight: bold; color: #38bdf8; font-size: 1rem; }
+        h1 { font-size: 1rem; color: #4ade80; }
+
+        /* Game Core Sandbox Window */
+        #game-container { flex: 1; position: relative; width: 100%; }
+        canvas { display: block; width: 100%; height: 100%; position: absolute; top: 0; left: 0; touch-action: none; }
+        
+        /* Bottom Control System Interface */
+        .controls { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; width: 95%; max-width: 450px; }
+        .action-btn { flex: 1; padding: 12px 6px; font-size: 0.85rem; font-weight: bold; border: none; border-radius: 8px; color: white; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.4); text-align: center; }
+        #weapon-toggle-btn { background: #d946ef; }
+        #research-toggle-btn { background: #2563eb; }
+        #clear-btn { background: #dc2626; }
+
+        /* Shop Navigation Overlay Panels */
+        .shop-panel { position: absolute; top: 0; right: -100%; width: 290px; height: 100%; background: rgba(15, 18, 27, 0.98); border-left: 2px solid #22293a; box-shadow: -5px 0 15px rgba(0,0,0,0.6); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; padding: 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+        .shop-panel.open { right: 0; }
+        .shop-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #22293a; padding-bottom: 8px; margin-bottom: 4px; }
+        .close-shop { background: none; border: none; color: #ef4444; font-size: 1.6rem; font-weight: bold; cursor: pointer; }
+        
+        /* Upgrade Cards */
+        .shop-item { background: #181f32; padding: 12px; border-radius: 8px; border: 1px solid #2b354f; display: flex; flex-direction: column; gap: 6px; }
+        .item-title { font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between; }
+        .item-desc { font-size: 0.75rem; color: #94a3b8; line-height: 1.2; }
+        .buy-btn { width: 100%; padding: 8px; font-weight: bold; font-size: 0.8rem; border: none; border-radius: 5px; cursor: pointer; margin-top: 4px; }
+        .weapon-theme { background: #e879f9; color: #000; }
+        .research-theme { background: #38bdf8; color: #000; }
+        .buy-btn:disabled { background: #334155 !important; color: #64748b !important; cursor: not-allowed; }
+        
+        /* Auto-save notification anchor label */
+        #save-toast { position: absolute; top: 75px; left: 15px; background: rgba(74, 222, 128, 0.2); border: 1px solid #4ade80; color: #4ade80; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 200; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>🌍 Greenhouse Gas</h1>
+            <p style="font-size:0.7rem; color:#64748b;">Progress auto-saves</p>
+        </div>
+        <div class="currency-container">
+            <div class="currency-box"><div class="coins">🪙 <span id="coin-count">0</span></div></div>
+            <div class="currency-box"><div class="research">🔬 <span id="res-count">0</span></div></div>
+        </div>
+    </header>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div id="save-toast">💾 Game Saved!</div>
+        
+        <div class="controls">
+            <button id="weapon-toggle-btn" class="action-btn" onclick="openShop('weapon')">⚔️ Weapons</button>
+            <button id="research-toggle-btn" class="action-btn" onclick="openShop('research')">🔬 Science</button>
+            <button id="clear-btn" class="action-btn" onclick="clearCanvas()">Clear</button>
+        </div>
+
+        <!-- WEAPON ARSENAL SHOP (Buys with Coins) -->
+        <div id="shop-weapon" class="shop-panel">
+            <div class="shop-header">
+                <h3>⚔️ Weapon Armory</h3>
+                <button class="close-shop" onclick="closeShops()">×</button>
+            </div>
+            <div class="shop-item">
+                <div class="item-title"><span>🔫 CO₂ Blaster Laser</span><span id="wp1-lvl" style="color:#e879f9">Lvl 0</span></div>
+                <div class="item-desc">Automatically tracks down carbon targets, blasting and reducing their mass dimensions.</div>
+                <button id="buy-wp1" class="buy-btn weapon-theme" onclick="buyWeapon(1)">Upgrade (🪙 <span id="wp1-cost">50</span>)</button>
+            </div>
+            <div class="shop-item">
+                <div class="item-title"><span>⚡ CH₄ Zapper Coil</span><span id="wp2-lvl" style="color:#e879f9">Lvl 0</span></div>
+                <div class="item-desc">Discharges static links into methane gas particles to dramatically cut down velocity speed.</div>
+                <button id="buy-wp2" class="buy-btn weapon-theme" onclick="buyWeapon(2)">Upgrade (🪙 <span id="wp2-cost">120</span>)</button>
+            </div>
+        </div>
+
+        <!-- LAB SCIENCE DECK SHOP (Buys with Research) -->
+        <div id="shop-research" class="shop-panel">
+            <div class="shop-header">
+                <h3>🔬 Research Labs</h3>
+                <button class="close-shop" onclick="closeShops()">×</button>
+            </div>
+            <div class="shop-item">
+                <div class="item-title"><span>📊 Kinetic Synthesizer</span><span id="res1-lvl" style="color:#38bdf8">Lvl 0</span></div>
+                <div class="item-desc">Increases passive generation speeds of research points acquired from trapped gases.</div>
+                <button id="buy-res1" class="buy-btn research-theme" onclick="buyResearch(1)">Research (🔬 <span id="res1-cost">25</span>)</button>
+            </div>
+            <div class="shop-item">
+                <div class="item-title"><span>🧱 Magnetic Paint Core</span><span id="res2-lvl" style="color:#38bdf8">Lvl 0</span></div>
+                <div class="item-desc">Infuses drawn structural lines with magnetic force, yielding +5 additional bonus coins per bounce.</div>
+                <button id="buy-res2" class="buy-btn research-theme" onclick="buyResearch(2)">Research (🔬 <span id="res2-cost">40</span>)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game Ecosystem Variable States
+        let saveState = {
+            coins: 0,
+            research: 0,
+            co2BlasterLvl: 0,
+            ch4ZapperLvl: 0,
+            kineticLvl: 0,
+            magneticLvl: 0
+        };
+
+        let lines = [];
+        let molecules = [];
+        let isDrawing = false;
+        let currentLine = null;
+        let laserTargets = [];
+
+        const gasTypes = [
+            { name: 'CO2', color: '#ff4d4d', size: 12, baseWeight: 12 },
+            { name: 'CH4', color: '#ffb300', size: 15, baseWeight: 15 },
+            { name: 'N2O', color: '#3399ff', size: 13, baseWeight: 13 }
+        ];
+
+        // LOAD SAVED DATA INSTANTLY FROM LOCAL STORAGE ON WEB RUN
+        function loadGame() {
+            const rawData = localStorage.getItem('ghg_mobile_save_v2');
+            if(rawData) {
+                try {
+                    const parsed = JSON.parse(rawData);
+                    saveState = { ...saveState, ...parsed };
+                } catch(e) { console.error("Error loading save", e); }
+            }
+            updateUI();
+        }
+
+        function saveGame(showToast = false) {
+            localStorage.setItem('ghg_mobile_save_v2', JSON.stringify(saveState));
+            if(showToast) {
+                const toast = document.getElementById('save-toast');
+                toast.style.opacity = 1;
+                setTimeout(() => toast.style.opacity = 0, 1000);
+            }
+        }
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function spawnGas() {
+            const type = gasTypes[Math.floor(Math.random() * gasTypes.length)];
+            molecules.push({
+                id: Math.random(),
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: 60,
+                vx: (Math.random() - 0.5) * 5,
+                vy: Math.random() * 3 + 2,
+                ...type
+            });
+        }
+
+        // Initialize entities
+        loadGame();
+        for(let i=0; i<4; i++) spawnGas();
+        
+        // Auto-save routine interval running in the background every 3 seconds
+        setInterval(() => { saveGame(true); }, 3000);
+
+        // Interactive Panel Routing Functions
+        function openShop(type) {
+            closeShops();
+            document.getElementById(`shop-${type}`).classList.add('open');
+            updateUI();
+        }
+        function closeShops() {

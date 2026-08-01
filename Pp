@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carbon Front</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-top: #0d1321;
+    --bg-bot: #1b2740;
+    --panel: #16213a;
+    --panel-2: #1c2a48;
+    --line: rgba(255,255,255,0.08);
+    --ink: #eef1f7;
+    --dim: #8a97b8;
+    --danger: #e0473f;
+    --good: #4fd1a5;
+    --warn: #f2b545;
+    --gold: #ffd27f;
+    --research: #7fc8ff;
+    --co2: #b9c2d4;
+    --ch4: #ff9d4d;
+    --n2o: #b183f0;
+    --sf6: #4fd6e8;
+    --bc:  #6b6f7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-bot) 0%, var(--bg-top) 60%);
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 14px 40px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: clamp(22px, 5vw, 32px);
+    margin: 0 0 4px;
+    text-align: center;
+  }
+  .subtitle {
+    max-width: 560px;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--dim);
+    margin: 0 0 12px;
+  }
+  .subtitle strong { color: var(--warn); }
+
+  .topbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .pill {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill.credits { color: var(--gold); }
+  .pill.research { color: var(--research); }
+  .shop-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--gold);
+    background: rgba(255,210,127,0.1);
+    color: var(--gold);
+    cursor: pointer;
+  }
+
+  .level-progress-wrap {
+    width: min(92vw, 460px);
+    margin-bottom: 8px;
+  }
+  .level-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--dim);
+    margin-bottom: 3px;
+  }
+  .level-progress-bar {
+    height: 8px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+  .level-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--warn), var(--good));
+    width: 0%;
+    transition: width .3s ease;
+  }
+
+  .hud {
+    display: flex;
+    gap: 20px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .hud-item { text-align: center; }
+  .hud-label {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--dim); display: block; margin-bottom: 2px;
+  }
+  .hud-value { font-size: 20px; font-weight: 700; }
+  .hud-value.combo { color: var(--warn); transition: transform 0.15s; }
+  .hud-value.combo.pop { transform: scale(1.3); }
+  .integrity-bar {
+    width: 150px; height: 10px; border-radius: 6px;
+    background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 4px;
+  }
+  .integrity-fill { height: 100%; width: 100%; background: var(--good); transition: width .4s, background .4s; }
+
+  .stage {
+    position: relative;
+    width: min(92vw, 460px);
+    height: min(54vh, 440px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 40%), var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .ceiling-line {
+    position: absolute; left: 0; right: 0; bottom: 46px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--danger) 0 10px, transparent 10px 20px);
+    opacity: 0.6;
+  }
+  .ceiling-label {
+    position: absolute; left: 8px; bottom: 52px;
+    font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--danger);
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .gas {
+    position: absolute; width: 50px; height: 50px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 21px;
+    cursor: pointer; box-shadow: 0 0 0 2px rgba(255,255,255,0.08) inset;
+    transition: transform .1s; user-select: none;
+  }
+  .gas:active { transform: scale(0.88); }
+  .gas.wrong { animation: shake .3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); }
+  }
+  .gas-co2 { background: radial-gradient(circle at 35% 30%, #dfe4ee, var(--co2)); color:#2b3346; }
+  .gas-ch4 { background: radial-gradient(circle at 35% 30%, #ffc38a, var(--ch4)); color:#3a1c00; }
+  .gas-n2o { background: radial-gradient(circle at 35% 30%, #d8b8fb, var(--n2o)); color:#2c1550; }
+  .gas-sf6 { background: radial-gradient(circle at 35% 30%, #a6f2ff, var(--sf6)); color:#003944; box-shadow: 0 0 14px rgba(79,214,232,0.7), 0 0 0 2px rgba(255,255,255,0.15) inset; }
+  .gas-bc  { background: radial-gradient(circle at 35% 30%, #9a9ea8, var(--bc)); color:#f2f2f2; }
+
+  .toolbar {
+    display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; max-width: 460px;
+  }
+  .tool {
+    font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700;
+    padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--line);
+    background: rgba(255,255,255,0.03); color: var(--dim); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 66px;
+    transition: all .15s; position: relative;
+  }
+  .tool .icon { font-size: 18px; }
+  .tool.active { color: var(--ink); border-color: var(--warn); background: rgba(242,181,69,0.12); transform: translateY(-2px); }
+  .tool .turret-badge {
+    position: absolute; top: -6px; right: -6px;
+    background: var(--good); color: #04231b; font-size: 9px; font-weight: 700;
+    border-radius: 8px; padding: 1px 5px;
+  }
+
+  .policy-btn {
+    margin-top: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px;
+    padding: 10px 20px; border-radius: 24px; border: none;
+    background: linear-gradient(120deg, var(--good), #2ea88a); color: #04231b; cursor: pointer;
+    transition: transform .15s, opacity .15s;
+  }
+  .policy-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .policy-btn:not(:disabled):hover { transform: translateY(-1px); }
+
+  .controls { margin-top: 14px; }
+  button.primary {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px;
+    padding: 12px 28px; border-radius: 30px; border: none; background: var(--good); color: #04231b; cursor: pointer;
+  }
+  button.secondary {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+    padding: 11px 22px; border-radius: 26px; border: 1px solid var(--line);
+    background: transparent; color: var(--ink); cursor: pointer;
+  }
+
+  .fact-banner {
+    max-width: 480px; margin-top: 12px; padding: 11px 15px;
+    background: rgba(255,255,255,0.04); border-left: 3px solid var(--sf6); border-radius: 4px;
+    font-size: 12.5px; line-height: 1.5; color: var(--ink); min-height: 20px;
+  }
+
+  .float-text {
+    position: absolute; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+    pointer-events: none; animation: floatUp .8s ease-out forwards; z-index: 6;
+  }
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
+  .particle { position: absolute; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; z-index: 6; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(13,19,33,0.94);
+    display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay-card {
+    max-width: 440px; width: 100%; text-align: center; padding: 28px 24px;
+    background: var(--panel); border-radius: 16px; border: 1px solid var(--line);
+    max-height: 88vh; overflow-y: auto;
+  }
+  .overlay-card h2 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; margin: 0 0 8px; }
+  .overlay-card p { font-size: 13.5px; line-height: 1.6; color: var(--dim); margin: 0 0 14px; }
+  .overlay-card .score-final { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; color: var(--good); margin: 4px 0; }
+  .overlay-card .best-line { font-size: 12px; color: var(--dim); margin-bottom: 14px; }
+  .overlay-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .double-credit-line { display: flex; gap: 18px; justify-content: center; margin: 4px 0 14px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; }
+  .double-credit-line .c1 { color: var(--gold); } .double-credit-line .c2 { color: var(--research); }
+
+  /* Shop */
+  .shop-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; text-align: left; }
+  .shop-section-label { font-family: 'Space Grotesk', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 10px 0 2px; }
+  .shop-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  .shop-item .icon { font-size: 24px; width: 34px; text-align: center; }
+  .shop-item .info { flex: 1; }
+  .shop-item .name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13.5px; }
+  .shop-item .desc { font-size: 11.5px; color: var(--dim); line-height: 1.4; margin-top: 1px; }
+  .shop-item .level-dots { margin-top: 4px; display: flex; gap: 3px; }
+  .level-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+  .level-dot.filled { background: var(--good); }
+  .shop-item .buy-btn {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 11.5px;
+    padding: 8px 10px; border-radius: 10px; border: none; background: var(--gold); color: #3a2600;
+    cursor: pointer; white-space: nowrap; min-width: 64px;
+  }
+  .shop-item .buy-btn.research-btn { background: var(--research); color: #002233; }
+  .shop-item .buy-btn:disabled { background: rgba(255,255,255,0.08); color: var(--dim); cursor: not-allowed; }
+  .shop-credits { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; gap: 16px; justify-content: center; }
+  .shop-credits .c1 { color: var(--gold); } .shop-credits .c2 { color: var(--research); }
+</style>
+</head>
+<body>
+
+<h1>Carbon Front</h1>
+<p class="subtitle">
+  Match each gas to the <strong>real mitigation strategy</strong> that counters it. Every level mixes
+  at least two greenhouse gases. Climb all 1,000 levels, earn Credits and Research, and gear up in the shop.
+</p>
+
+<div class="topbar">
+  <div class="pill">Level <span id="levelNum">1</span> / 1000</div>
+  <div class="pill credits">💰 <span id="credits">0</span></div>
+  <div class="pill research">🔬 <span id="research">0</span></div>
+  <button class="shop-btn" id="shopOpenBtn">🛒 Shop</button>
+</div>
+
+<div class="level-progress-wrap">
+  <div class="level-progress-label"><span>Level progress</span><span id="progressLabel">0 / 6</span></div>
+  <div class="level-progress-bar"><div class="level-progress-fill" id="levelProgressFill"></div></div>
+</div>
+
+<div class="hud">
+  <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value" id="score">0</span></div>
+  <div class="hud-item"><span class="hud-label">Combo</span><span class="hud-value combo" id="combo">x1</span></div>
+  <div class="hud-item">
+    <span class="hud-label">Integrity</span>
+    <div class="integrity-bar"><div class="integrity-fill" id="integrityFill"></div></div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="ceiling-label">Atmosphere</div>
+  <div class="ceiling-line"></div>
+</div>
+
+<div class="toolbar" id="toolbar">
+  <div class="tool active" data-tool="co2"><span class="icon">☀️</span>Renewables</div>
+  <div class="tool" data-tool="ch4"><span class="icon">🛢️</span>Methane Capture</div>
+  <div class="tool" data-tool="n2o"><span class="icon">🌾</span>Precision Ag</div>
+  <div class="tool" data-tool="sf6"><span class="icon">⚡</span>Equip. Phase-out</div>
+  <div class="tool" data-tool="bc"><span class="icon">💨</span>Clean Cookstoves</div>
+</div>
+
+<button class="policy-btn" id="policyBtn">🏛 Policy Action (clears screen) — Ready</button>
+
+<div class="controls"><button class="primary" id="startBtn">Start Shift</button></div>
+
+<div class="fact-banner" id="factBanner">
+  CO₂ is the most abundant greenhouse gas — but not the most potent per molecule. That's why matching matters.
+</div>
+
+<!-- Game Over -->
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-card">
+    <h2>Atmosphere Overloaded</h2>
+    <p>Too many unmatched emissions reached the ceiling. You're bumped back to Level 1 — but your Credits, Research, and weapons carry over.</p>
+    <div class="score-final" id="finalScore">0</div>
+    <div class="best-line" id="bestLine">Best score: 0 · Reached Level <span id="reachedLevel">1</span></div>
+    <div class="overlay-actions">
+      <button class="secondary" id="shopFromGameOverBtn">🛒 Shop</button>
+      <button class="primary" id="restartBtn">Back to Level 1</button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Complete -->
+<div class="overlay hidden" id="levelCompleteOverlay">
+  <div class="overlay-card">
+    <h2 id="levelCompleteTitle">Level 1 Complete!</h2>
+    <p id="levelCompleteText">The atmosphere held. Emissions matched and neutralized.</p>
+    <div class="double-credit-line">
+      <span class="c1" id="creditsEarned">💰 +0</span>
+      <span class="c2" id="researchEarned">🔬 +0</span>
+    </div>
+    <div class="overlay-actions">
+      <button class="secondary" id="shopFromLevelBtn">🛒 Shop</button>
+      <button class="primary" id="nextLevelBtn">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Win -->
+<div class="overlay hidden" id="winOverlay">
+  <div class="overlay-card">
+    <h2>🌍 Front Held — Level 1000 Complete!</h2>
+    <p>A thousand waves of mixed emissions, matched and neutralized. In the real world, that's what decades of
+      deployed solutions — renewables, methane capture, better agriculture, phased-out super-pollutants, and
+      cleaner cookstoves — actually look like, stacked together and sustained.</p>
+    <div class="score-final" id="winScore">0</div>
+    <div class="best-line">final score</div>
+    <div class="overlay-actions">
+      <button class="primary" id="playAgainBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shop -->
+<div class="overlay hidden" id="shopOverlay">
+  <div class="overlay-card">
+    <h2>🛒 Weapons Shop</h2>
+    <div class="shop-credits"><span class="c1">💰 <span id="shopCredits">0</span></span><span class="c2">🔬 <span id="shopResearch">0</span></span></div>
+    <div class="shop-section-label">Turrets — paid in Credits</div>
+    <div class="shop-list" id="shopListCredits"></div>
+    <div class="shop-section-label">Systems — paid in Research</div>
+    <div class="shop-list" id="shopListResearch"></div>
+    <div class="overlay-actions"><button class="primary" id="shopCloseBtn">Close</button></div>
+  </div>
+</div>
+
+<script>
+  const stageEl = document.getElementById('stage');
+  const scoreEl = document.getElementById('score');
+  const comboEl = document.getElementById('combo');
+  const integrityFill = document.getElementById('integrityFill');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const overlay = document.getElementById('overlay');
+  const finalScore = document.getElementById('finalScore');
+  const bestLine = document.getElementById('bestLine');
+  const factBanner = document.getElementById('factBanner');
+  const toolbar = document.getElementById('toolbar');
+  const policyBtn = document.getElementById('policyBtn');
+  const levelNumEl = document.getElementById('levelNum');
+  const creditsEl = document.getElementById('credits');
+  const researchEl = document.getElementById('research');
+  const progressLabel = document.getElementById('progressLabel');
+  const levelProgressFill = document.getElementById('levelProgressFill');
+  const shopOpenBtn = document.getElementById('shopOpenBtn');
+  const shopOverlay = document.getElementById('shopOverlay');
+  const shopCloseBtn = document.getElementById('shopCloseBtn');
+  const shopListCredits = document.getElementById('shopListCredits');
+  const shopListResearch = document.getElementById('shopListResearch');
+  const shopCreditsEl = document.getElementById('shopCredits');
+  const shopResearchEl = document.getElementById('shopResearch');
+  const levelCompleteOverlay = document.getElementById('levelCompleteOverlay');
+  const levelCompleteTitle = document.getElementById('levelCompleteTitle');
+  const levelCompleteText = document.getElementById('levelCompleteText');
+  const creditsEarnedEl = document.getElementById('creditsEarned');
+  const researchEarnedEl = document.getElementById('researchEarned');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const shopFromLevelBtn = document.getElementById('shopFromLevelBtn');
+  const shopFromGameOverBtn = document.getElementById('shopFromGameOverBtn');
+  const winOverlay = document.getElementById('winOverlay');
+  const winScoreEl = document.getElementById('winScore');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  const MAX_LEVEL = 1000;
+
+  const GAS_TYPES = {
+    co2: { cls: 'gas-co2', icon: '☁️', label: 'CO₂', speedBase: 24,
+      fact: "CO₂ lingers in the atmosphere for centuries, so every bit added keeps warming compounding." },
+    ch4: { cls: 'gas-ch4', icon: '🟠', label: 'CH₄', speedBase: 32,
+      fact: "Methane is over 80x more potent than CO₂ over 20 years, but breaks down in about a decade — fast cuts pay off fast." },
+    n2o: { cls: 'gas-n2o', icon: '🟣', label: 'N₂O', speedBase: 28,
+      fact: "Nitrous oxide mostly comes from fertilized soils — 'laughing gas' is a serious greenhouse gas too." },
+    sf6: { cls: 'gas-sf6', icon: '⚙️', label: 'SF₆', speedBase: 42,
+      fact: "Sulfur hexafluoride, used in electrical switchgear, is tens of thousands of times more potent than CO₂ by weight." },
+    bc:  { cls: 'gas-bc', icon: '⚫', label: 'BC', speedBase: 48,
+      fact: "Black carbon (soot) only lasts days in the air but darkens snow and ice, speeding up melt right where it lands." }
+  };
+
+  const TOOL_TO_WEAPON = { co2: 'turretCo2', ch4: 'turretCh4', n2o: 'turretN2o', sf6: 'turretSf6', bc: 'turretBc' };
+
+  // ---- Shop / weapons definitions ----
+  // currency: 'credits' (earned per hit) or 'research' (earned per level clear / policy use)
+  const WEAPONS = {
+    turretCo2: { name: 'Solar Turret', icon: '☀️', gas: 'co2', max: 5, baseCost: 20, currency: 'credits',
+      desc: 'Auto-neutralizes a CO₂ cloud on a cooldown, even without tapping.' },
+    turretCh4: { name: 'Flare Array', icon: '🛢️', gas: 'ch4', max: 5, baseCost: 30, currency: 'credits',
+      desc: 'Auto-captures a methane cloud on a cooldown.' },
+    turretN2o: { name: 'Ag Drone', icon: '🌾', gas: 'n2o', max: 5, baseCost: 45, currency: 'credits',
+      desc: 'Auto-neutralizes an N₂O cloud on a cooldown.' },
+    turretSf6: { name: 'Circuit Breaker', icon: '⚡', gas: 'sf6', max: 5, baseCost: 65, currency: 'credits',
+      desc: 'Auto-phases out an SF₆ cloud on a cooldown.' },
+    turretBc:  { name: 'Filter Fan', icon: '💨', gas: 'bc', max: 5, baseCost: 55, currency: 'credits',
+      desc: 'Auto-filters a black carbon cloud on a cooldown.' },
+    ceiling: { name: 'Ceiling Reinforcement', icon: '🛡️', max: 5, baseCost: 12, currency: 'research',
+      desc: '+10 max atmosphere integrity per level.' },
+    policyReserve: { name: 'Policy Reserve', icon: '🏛️', max: 3, baseCost: 18, currency: 'research',
+      desc: '+1 max Policy Action charge.' },
+    globalSlowdown: { name: 'Global Cooperation', icon: '🤝', max: 5, baseCost: 15, currency: 'research',
+      desc: 'International coordination: permanently slows all gas fall speed.' }
+  };
+
+  let weaponLevels = {};
+  Object.keys(WEAPONS).forEach(k => weaponLevels[k] = 0);
+  let turretCooldowns = {};
+
+  function weaponCost(key) {
+    const w = WEAPONS[key];
+    const lvl = weaponLevels[key];
+    return Math.round(w.baseCost * Math.pow(lvl + 1, 1.35) / 5) * 5;
+  }
+
+  function maxIntegrity() { return 100 + weaponLevels.ceiling * 10; }
+  function maxPolicyCharges() { return 1 + weaponLevels.policyReserve; }
+  function turretInterval(level) { return Math.max(4000, 14000 - (level - 1) * 2500); }
+  function slowdownFactor() { return 1 - weaponLevels.globalSlowdown * 0.035; }
+
+  // ---- Level design (scaled for 1000 levels via sqrt curves so growth stays smooth) ----
+  function targetKills(level) { return 6 + Math.floor(Math.sqrt(level) * 1.2); }
+  function spawnIntervalForLevel(level) { return Math.max(320, 1300 - Math.sqrt(level) * 40); }
+  function gasSpeedMultForLevel(level) { return (1 + Math.sqrt(level) * 0.03) * slowdownFactor(); }
+  function poolForLevel(level) {
+    // every level always includes at least two gas types
+    const pool = ['co2', 'ch4'];
+    if (level >= 15) pool.push('n2o');
+    if (level >= 60) pool.push('sf6');
+    if (level >= 150) pool.push('bc');
+    return pool;
+  }
+  function levelResearch(level) { return 3 + Math.floor(Math.sqrt(level) / 2); }
+  function levelCreditsBonus(level) { return 4 + Math.floor(level / 25); }
+
+  let activeTool = 'co2';
+  let gases = [];
+  let score = 0, best = 0, combo = 1, streak = 0, integrity = 100;
+  let credits = 0, research = 0;
+  let level = 1;
+  let killsThisLevel = 0;
+  let running = false;
+  let spawnTimer = null, factTimer = null, rafId = null, policyRegenTimer = null, turretTimer = null;
+  let policyCharges = 1;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, type, gainVal) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq; gain.gain.value = gainVal;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.stop(audioCtx.currentTime + dur);
+  }
+  const playHit = (mult) => tone(500 + mult * 40, 0.15, 'triangle', 0.08);
+  const playWrong = () => tone(160, 0.12, 'square', 0.05);
+  const playBreach = () => tone(120, 0.35, 'sawtooth', 0.09);
+  const playPolicy = () => { tone(700, 0.2, 'sine', 0.08); setTimeout(() => tone(950, 0.25, 'sine', 0.07), 100); };
+  const playLevelUp = () => { tone(600, 0.15, 'sine', 0.08); setTimeout(() => tone(800, 0.15, 'sine', 0.08), 120); setTimeout(() => tone(1000, 0.2, 'sine', 0.08), 240); };
+  const playCoin = () => tone(880, 0.1, 'square', 0.05);
+
+  toolbar.querySelectorAll('.tool').forEach(btn => {
+    btn.addEventListener('click', () => {
+      toolbar.querySelectorAll('.tool').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTool = btn.dataset.tool;
+    });
+  });
+
+  function refreshToolbarBadges() {
+    toolbar.querySelectorAll('.tool').forEach(btn => {
+      const key = TOOL_TO_WEAPON[btn.dataset.tool];
+      const lvl = weaponLevels[key];
+      const existing = btn.querySelector('.turret-badge');
+      if (existing) existing.remove();
+      if (lvl > 0) {
+        const badge = document.createElement('div');
+        badge.className = 'turret-badge';
+        badge.textContent = 'Lv' + lvl;
+        btn.appendChild(badge);
+      }
+    });
+  }
+
+  function updateIntegrityVisual() {
+    const pct = Math.max(0, Math.min(100, (integrity / maxIntegrity()) * 100));
+    integrityFill.style.width = pct + '%';
+    let color = '#4fd1a5';
+    if (pct < 65) color = '#f2b545';
+    if (pct < 35) color = '#e0473f';
+    integrityFill.style.background = color;
+  }
+
+  function updateLevelProgress() {
+    levelNumEl.textContent = level;
+    const target = targetKills(level);
+    progressLabel.textContent = killsThisLevel + ' / ' + target;
+    levelProgressFill.style.width = Math.min(100, (killsThisLevel / target) * 100) + '%';
+  }
+
+  function updateCurrencyDisplay() {
+    creditsEl.textContent = credits;
+    researchEl.textContent = research;
+    shopCreditsEl.textContent = credits;
+    shopResearchEl.textContent = research;
+  }
+
+  function spawnFloatText(x, y, text, color) {
+    const ft = document.createElement('div');
+    ft.className = 'float-text';
+    ft.textContent = text; ft.style.color = color;
+    ft.style.left = x + 'px'; ft.style.top = y + 'px';
+    stageEl.appendChild(ft);
+    setTimeout(() => ft.remove(), 800);
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let p = 0; p < count; p++) {
+      const particle = document.createElement('div');
+      particle.className = 'particle';
+      particle.style.background = color;
+      particle.style.left = x + 'px'; particle.style.top = y + 'px';
+      stageEl.appendChild(particle);
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 20 + Math.random() * 30;
+      particle.animate([
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`, opacity: 0 }
+      ], { duration: 500 + Math.random()*200, easing: 'ease-out' });
+      setTimeout(() => particle.remove(), 750);
+    }
+  }
+
+  function comboPop() {
+    comboEl.classList.remove('pop'); void comboEl.offsetWidth; comboEl.classList.add('pop');
+  }
+
+  function spawnGas() {
+    const pool = poolForLevel(level);
+    const type = pool[Math.floor(Math.random() * pool.length)];
+    const def = GAS_TYPES[type];
+    const el = document.createElement('div');
+    el.className = 'gas ' + def.cls;
+    el.textContent = def.icon;
+    const stageWidth = stageEl.clientWidth;
+    const x = 10 + Math.random() * (stageWidth - 60);
+    el.style.left = x + 'px';
+    el.style.top = '-54px';
+    stageEl.appendChild(el);
+    const gas = { el, type, x, y: -54, speed: (def.speedBase / 1000) * gasSpeedMultForLevel(level), dead: false };
+    el.addEventListener('click', () => hitGas(gas, true));
+    gases.push(gas);
+  }
+
+  function awardHit(gas, isPlayer) {
+    gas.dead = true;
+    const rect = gas.el.getBoundingClientRect();
+    const stageRect = stageEl.getBoundingClientRect();
+    const cx = rect.left - stageRect.left + rect.width/2;
+    const cy = rect.top - stageRect.top + rect.height/2;
+    gas.el.remove();
+
+    if (isPlayer) {
+      streak++;
+      combo = 1 + Math.floor(streak / 5);
+      comboEl.textContent = 'x' + combo;
+      comboPop();
+    }
+    const points = isPlayer ? 10 * combo : 6;
+    score += points;
+    scoreEl.textContent = score;
+    credits += 1;
+    updateCurrencyDisplay();
+    playHit(combo);
+    spawnFloatText(cx - 16, cy, '+' + points, isPlayer ? '#4fd1a5' : '#8fe3c9');
+    spawnParticles(cx, cy, '#4fd1a5', isPlayer ? 6 : 4);
+    factBanner.textContent = GAS_TYPES[gas.type].fact;
+    clearTimeout(factTimer);
+    factTimer = setTimeout(cycleFacts, 5000);
+
+    killsThisLevel++;
+    updateLevelProgress();
+    if (killsThisLevel >= targetKills(level)) completeLevel();
+  }
+
+  function hitGas(gas, isPlayer) {
+    if (gas.dead || !running) return;
+    ensureAudio();
+    if (!isPlayer || activeTool === gas.type) {
+      awardHit(gas, isPlayer);
+    } else {
+      gas.el.classList.add('wrong');
+      setTimeout(() => gas.el && gas.el.classList.remove('wrong'), 300);
+      streak = 0; combo = 1; comboEl.textContent = 'x1';
+      playWrong();
+      const rect = gas.el.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      spawnFloatText(rect.left - stageRect.left - 6, rect.top - stageRect.top, 'wrong tool', '#e0473f');
+    }
+  }
+
+  function turretTick() {
+    if (!running) return;
+    Object.keys(TOOL_TO_WEAPON).forEach(gasType => {
+      const key = TOOL_TO_WEAPON[gasType];
+      const lvl = weaponLevels[key];
+      if (lvl <= 0) return;
+      turretCooldowns[key] = (turretCooldowns[key] || 0) - 1000;
+      if (turretCooldowns[key] <= 0) {
+        const target = gases.find(g => !g.dead && g.type === gasType);
+        if (target) {
+          awardHit(target, false);
+        }
+        turretCooldowns[key] = turretInterval(lvl);
+      }
+    });
+  }
+
+  function tick() {
+    if (!running) return;
+    const stageHeight = stageEl.clientHeight;
+    const ceilingY = stageHeight - 46;
+    gases.forEach(gas => {
+      if (gas.dead) return;
+      gas.y += gas.speed * 16;
+      gas.el.style.top = gas.y + 'px';
+      if (gas.y >= ceilingY) {
+        gas.dead = true;
+        const rect = gas.el.getBoundingClientRect();
+        const stageRect = stageEl.getBoundingClientRect();
+        spawnParticles(rect.left - stageRect.left + 25, ceilingY, '#e0473f', 8);
+        gas.el.remove();
+        integrity -= 10;
+        streak = 0; combo = 1; comboEl.textContent = 'x1';
+        updateIntegrityVisual();
+        playBreach();
+        if (integrity <= 0) { gameOver(); }
+      }
+    });
+    gases = gases.filter(g => !g.dead);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  const MAX_CONCURRENT_GASES = 5;
+
+  function spawnLoop() {
+    if (!running) return;
+    const aliveCount = gases.filter(g => !g.dead).length;
+    if (aliveCount < MAX_CONCURRENT_GASES) spawnGas();
+    spawnTimer = setTimeout(spawnLoop, spawnIntervalForLevel(level));
+  }
+
+  function cycleFacts() {
+    const keys = Object.keys(GAS_TYPES);
+    const k = keys[Math.floor(Math.random() * keys.length)];
+    factBanner.textContent = GAS_TYPES[k].fact;
+    factTimer = setTimeout(cycleFacts, 6500);
+  }
+
+  function updatePolicyBtn() {
+    if (policyCharges > 0) {
+      policyBtn.disabled = false;
+      policyBtn.textContent = `🏛 Policy Action (clears screen) — Ready x${policyCharges}`;
+    } else {
+      policyBtn.disabled = true;
+      policyBtn.textContent = '🏛 Policy Action — Recharging…';
+    }
+  }
+
+  policyBtn.addEventListener('click', () => {
+    if (!running || policyCharges <= 0) return;
+    ensureAudio();
+    policyCharges--;
+    updatePolicyBtn();
+    playPolicy();
+    factBanner.textContent = "Real-world parallel: the Kigali Amendment's phase-down of HFCs shows one policy can cut a whole gas category at once.";
+    gases.forEach(gas => {
+      const rect = gas.el.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      spawnParticles(rect.left - stageRect.left + 25, rect.top - stageRect.top + 25, '#4fd1a5', 5);
+      gas.dead = true;
+      gas.el.remove();
+    });
+    gases = [];
+    score += 25; credits += 5; research += 2;
+    scoreEl.textContent = score;
+    updateCurrencyDisplay();
+    integrity = Math.min(maxIntegrity(), integrity + 8);
+    updateIntegrityVisual();
+  });
+
+  function startPolicyRegen() {
+    clearInterval(policyRegenTimer);
+    policyRegenTimer = setInterval(() => {
+      if (!running) return;
+      if (policyCharges < maxPolicyCharges()) { policyCharges++; updatePolicyBtn(); }
+    }, 20000);
+  }
+
+  function pauseLoops() {
+    clearTimeout(spawnTimer); clearTimeout(factTimer);
+    clearInterval(policyRegenTimer); clearInterval(turretTimer);
+    cancelAnimationFrame(rafId);
+  }
+
+  function resumeLoops() {
+    spawnLoop(); cycleFacts(); startPolicyRegen();
+    turretTimer = setInterval(turretTick, 1000);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function beginLevel(startingFresh) {
+    gases.forEach(g => g.el.remove());
+    gases = [];
+    killsThisLevel = 0;
+    if (startingFresh) integrity = maxIntegrity();
+    policyCharges = maxPolicyCharges();
+    updateIntegrityVisual();
+    updatePolicyBtn();
+    updateLevelProgress();
+    refreshToolbarBadges();
+    turretCooldowns = {};
+    Object.keys(TOOL_TO_WEAPON).forEach(g => {
+      const key = TOOL_TO_WEAPON[g];
+      if (weaponLevels[key] > 0) turretCooldowns[key] = turretInterval(weaponLevels[key]);
+    });
+    running = true;
+    resumeLoops();
+  }
+
+  function completeLevel() {
+    running = false;
+    pauseLoops();
+    const earnedResearch = levelResearch(level);
+    const earnedCredits = levelCreditsBonus(level);
+    research += earnedResearch;
+    credits += earnedCredits;
+    updateCurrencyDisplay();
+    playLevelUp();
+    if (level >= MAX_LEVEL) {
+      winScoreEl.textContent = score;
+      winOverlay.classList.remove('hidden');
+      return;
+    }
+    levelCompleteTitle.textContent = `Level ${level} Complete!`;
+    levelCompleteText.textContent = 'The atmosphere held. Emissions matched and neutralized.';
+    creditsEarnedEl.textContent = '💰 +' + earnedCredits;
+    researchEarnedEl.textContent = '🔬 +' + earnedResearch;
+    levelCompleteOverlay.classList.remove('hidden');
+  }
+
+  nextLevelBtn.addEventListener('click', () => {
+    level++;
+    levelCompleteOverlay.classList.add('hidden');
+    beginLevel(false);
+  });
+
+  function gameOver() {
+    running = false;
+    pauseLoops();
+    if (score > best) best = score;
+    finalScore.textContent = score;
+    bestLine.innerHTML = 'Best score: ' + best + ' · Reached Level <span id="reachedLevel">' + level + '</span>';
+    overlay.classList.remove('hidden');
+  }
+
+  restartBtn.addEventListener('click', () => {
+    level = 1; score = 0; combo = 1; streak = 0;
+    scoreEl.textContent = 0; comboEl.textContent = 'x1';
+    overlay.classList.add('hidden');
+    beginLevel(true);
+  });
+
+  playAgainBtn.addEventListener('click', () => {
+    level = 1; score = 0; combo = 1; streak = 0;
+    scoreEl.textContent = 0; comboEl.textContent = 'x1';
+    winOverlay.classList.add('hidden');
+    beginLevel(true);
+  });
+
+  startBtn.addEventListener('click', () => {
+    ensureAudio();
+    startBtn.style.display = 'none';
+    level = 1; score = 0; combo = 1; streak = 0;
+    scoreEl.textContent = 0; comboEl.textContent = 'x1';
+    beginLevel(true);
+  });
+
+  // ---- Shop ----
+  function renderShopSection(container, currency) {
+    container.innerHTML = '';
+    Object.keys(WEAPONS).filter(k => WEAPONS[k].currency === currency).forEach(key => {
+      const w = WEAPONS[key];
+      const lvl = weaponLevels[key];
+      const cost = weaponCost(key);
+      const balance = currency === 'credits' ? credits : research;
+      const maxed = lvl >= w.max;
+      const item = document.createElement('div');
+      item.className = 'shop-item';
+      const dots = Array.from({length: w.max}, (_, i) =>
+        `<div class="level-dot ${i < lvl ? 'filled' : ''}"></div>`).join('');
+      const icon = currency === 'credits' ? '💰' : '🔬';
+      item.innerHTML = `
+        <div class="icon">${w.icon}</div>
+        <div class="info">
+          <div class="name">${w.name}</div>
+          <div class="desc">${w.desc}</div>
+          <div class="level-dots">${dots}</div>
+        </div>
+        <button class="buy-btn ${currency === 'research' ? 'research-btn' : ''}" ${maxed || balance < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAX' : icon + cost}
+        </button>
+      `;
+      item.querySelector('.buy-btn').addEventListener('click', () => buyWeapon(key));
+      container.appendChild(item);
+    });
+  }
+
+  function renderShop() {
+    updateCurrencyDisplay();
+    renderShopSection(shopListCredits, 'credits');
+    renderShopSection(shopListResearch, 'research');
+  }
+
+  function buyWeapon(key) {
+    const w = WEAPONS[key];
+    const lvl = weaponLevels[key];
+    if (lvl >= w.max) return;
+    const cost = weaponCost(key);
+    if (w.currency === 'credits') {
+      if (credits < cost) return;
+      credits -= cost;
+    } else {
+      if (research < cost) return;
+      research -= cost;
+    }
+    weaponLevels[key]++;
+    playCoin();
+    updateCurrencyDisplay();
+    if (running) {
+      updateIntegrityVisual();
+      updatePolicyBtn();
+      refreshToolbarBadges();
+      if (w.gas && TOOL_TO_WEAPON[w.gas] === key) {
+        turretCooldowns[key] = turretInterval(weaponLevels[key]);
+      }
+    }
+    renderShop();
+  }
+
+  function openShop() { renderShop(); shopOverlay.classList.remove('hidden'); }
+  function closeShop() { shopOverlay.classList.add('hidden'); }
+
+  shopOpenBtn.addEventListener('click', openShop);
+  shopCloseBtn.addEventListener('click', closeShop);
+  shopFromLevelBtn.addEventListener('click', openShop);
+  shopFromGameOverBtn.addEventListener('click', openShop);
+
+  updateIntegrityVisual();
+  updatePolicyBtn();
+  updateLevelProgress();
+  updateCurrencyDisplay();
+  refreshToolbarBadges();
+</script>
+
+</body>
+</html
